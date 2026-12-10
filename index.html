@@ -52,7 +52,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
   Firebase Console > Project settings > Your apps > Web app se apna asli config paste karein.
   Neeche ke placeholder values ko badalna zaroori hai.
 */
-firebaseConfig = {
+const firebaseConfig = {
   apiKey: "AIzaSyD_gwCjtNbSXaClq0VNueo4G4fF_6lUxCo",
   authDomain: "yaadon-ke-pal-studios.firebaseapp.com",
   projectId: "yaadon-ke-pal-studios",
@@ -61,10 +61,6 @@ firebaseConfig = {
   appId: "1:125545716569:web:18e4abb2ff1180e8dfca48",
   measurementId: "G-185DWXVEHL"
 };
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
 
 // WhatsApp country code ke saath, + ya spaces ke bina. Example: 919876543210
 const STUDIO_WHATSAPP = "919341374692";
