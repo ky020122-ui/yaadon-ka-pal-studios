@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email == 'ky020122@gmail.com';
+    }
+
+    match /bookings/{bookingId} {
+      // Public booking form can submit whether or not admin is logged in.
+      allow create: if request.resource.data.keys().hasOnly([
+          'name', 'phone', 'date', 'notes', 'eventType', 'createdAt', 'status'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.date is string
+        && request.resource.data.eventType is string
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 1500
+        && request.resource.data.status == 'New';
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read, create, update, delete: if isAdmin();
+      match /photos/{photoId} {
+        allow read, create, update, delete: if isAdmin();
+      }
+    }
+
+    // Guest records are accessed only by trusted Cloud Functions/Admin SDK.
+    match /guests/{guestId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /ourWork/{workId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
