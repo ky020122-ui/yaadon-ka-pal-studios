@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yaadon Ke Pal Studios | Wedding Photography</title>
+<style>
+:root{--bg:#0f0f12;--card:#1a1a20;--gold:#d4af37;--light:#f3d576;--text:#f5f5f5;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,Segoe UI,sans-serif}
+header{position:sticky;top:0;background:#111e;backdrop-filter:blur(10px);padding:14px 5%;display:flex;justify-content:space-between;gap:12px;align-items:center;z-index:5;border-bottom:1px solid #333}
+.brand,h1,h2{color:var(--gold)}nav{display:flex;gap:16px;flex-wrap:wrap}a{color:var(--gold);text-decoration:none}
+section{max-width:1100px;margin:auto;padding:42px 20px}.hero{text-align:center;padding:70px 20px;background:linear-gradient(#302414,#0f0f12)}
+.hero p{color:var(--muted);max-width:650px;margin:10px auto 24px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid #333;border-radius:12px;padding:18px}.btn{border:0;border-radius:7px;padding:10px 16px;background:var(--gold);font-weight:700;cursor:pointer}.outline{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+input,select,textarea{width:100%;padding:11px;margin:5px 0 13px;background:#111;color:white;border:1px solid #444;border-radius:6px}label{color:var(--muted);font-size:.9rem}
+.photo img,.card img{width:100%;height:220px;object-fit:cover;border-radius:8px}.photo{position:relative}.photo button{margin-top:8px}
+.msg{padding:10px;margin:10px 0;border-radius:6px;background:#25252d;display:none}.gold{color:var(--gold)}footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid #333}
+.hidden{display:none!important}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.hero h1{font-size:1.8rem}}
+</style>
+</head>
+<body>
+<header><strong class="brand">📸 Yaadon Ke Pal Studios</strong><nav><a href="#work">Our Work</a><a href="#gallery">Client Gallery</a><a href="#booking">Book Now</a><button class="btn outline" id="adminOpen">Admin</button></nav></header>
+<div class="hero"><h1>Yaadon Ke Pal Studios</h1><p>Cinematic Indian Wedding Photography, Candid Films & Beautiful Memories.</p><a class="btn" href="#booking">Book Your Wedding</a> <a class="btn outline" href="#gallery">Client Gallery</a></div>
+<section id="work"><h2>Our Work & Highlights</h2><div id="workGrid" class="grid"><p>Loading...</p></div></section>
+<section id="gallery"><h2>Client Gallery & Photo Selection ❤️</h2>
+<div class="card" id="guestBox"><div id="guestMsg" class="msg"></div><label>Your Name</label><input id="gName" autocomplete="name"><label>Mobile Number</label><input id="gPhone" type="tel" inputmode="numeric" maxlength="10"><label>Wedding Event Code</label><input id="gCode"><button class="btn" id="guestBtn">Open My Gallery</button></div>
+<div id="galleryView" class="hidden"><div id="galleryMsg" class="msg"></div><div class="card row"><div><h3 id="projectTitle" class="gold"></h3><span id="selectedCount">0 selected</span></div><button class="btn" id="saveSelection">Submit Selection</button><button class="btn outline" id="guestLogout">Logout</button></div><div id="galleryGrid" class="grid"></div></div>
+</section>
+<section id="booking"><h2>Book Your Event</h2><div class="card"><div id="bookingMsg" class="msg"></div><div class="grid"><div><label>Full Name</label><input id="bName"></div><div><label>Phone / WhatsApp</label><input id="bPhone" type="tel" maxlength="10"></div><div><label>Event Type</label><select id="bEvent"><option>Wedding Photography & Film</option><option>Pre-Wedding Shoot</option><option>Engagement / Ring Ceremony</option><option>Birthday / Other Event</option></select></div><div><label>Event Date</label><input id="bDate" type="date"></div></div><label>Location / Details</label><textarea id="bNotes" rows="3"></textarea><button class="btn" id="bookingSubmit">Submit Booking Inquiry</button> <button class="btn outline" id="bookingWhatsApp">Save & Send on WhatsApp</button></div></section>
+<footer>© 2026 Yaadon Ke Pal Studios • Jharkhand</footer>
+<div id="adminModal" class="hidden" style="position:fixed;inset:0;background:#000d;z-index:10;overflow:auto;padding:18px"><div class="card" style="max-width:850px;margin:25px auto"><button class="btn outline" id="adminClose" style="float:right">Close</button><h2>Admin Panel</h2><div id="adminLogin"><label>Admin Email</label><input id="adminEmail" type="email"><label>Password</label><input id="adminPassword" type="password"><button class="btn" id="adminLoginBtn">Login</button></div>
+<div id="adminDash" class="hidden"><p id="adminStatus" class="gold">Signed in</p><button class="btn outline" id="adminLogout">Logout</button><hr>
+<h3>Create Wedding Project</h3><div class="grid"><input id="pTitle" placeholder="Couple name"><input id="pCode" placeholder="Unique event code"></div><button class="btn" id="createProject">Create Project</button>
+<h3>Upload Photos</h3><select id="projectSelect"></select><input id="photoFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><button class="btn" id="uploadPhotos">Upload Photos</button><p id="uploadStatus"></p>
+<h3>Projects</h3><div id="projectList"></div><h3>Bookings</h3><div id="bookingList"></div><h3>Our Work</h3><input id="workTitle" placeholder="Showcase title"><input id="workFile" type="file" accept="image/jpeg,image/png,image/webp"><button class="btn" id="addWork">Add Showcase Photo</button><div id="adminWorkList" class="grid"></div></div></div></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, getDocs, doc, deleteDoc, onSnapshot,
+  query, orderBy, serverTimestamp, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getStorage, ref, uploadBytes, getDownloadURL, deleteObject
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+
+/*
+  IMPORTANT:
+  Firebase Console > Project settings > Your apps > Web app se apna asli config paste karein.
+  Neeche ke placeholder values ko badalna zaroori hai.
+*/
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+  appId: "PASTE_YOUR_APP_ID"
+};
+
+// WhatsApp country code ke saath, + ya spaces ke bina. Example: 919876543210
+const STUDIO_WHATSAPP = "91XXXXXXXXXX";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const storage = getStorage(app);
+const functions = getFunctions(app, "asia-south1");
+const verifyEventCode = httpsCallable(functions, "verifyEventCode");
+const saveSelections = httpsCallable(functions, "saveSelections");
+const deleteProjectCloud = httpsCallable(functions, "deleteProject");
+
+let guestSession = null;
+let selected = new Set();
+let adminUnsubs = [];
+const $ = id => document.getElementById(id);
+
+function showMsg(id, text, ok = true) {
+  const el = $(id);
+  el.textContent = text;
+  el.style.display = "block";
+  el.style.border = ok ? "1px solid #2ecc71" : "1px solid #e74c3c";
+}
+function validPhone(value) { return /^[6-9]\d{9}$/.test(value); }
+function safeElement(tag, value) {
+  const el = document.createElement(tag);
+  el.textContent = value == null ? "" : String(value);
+  return el;
+}
+function requireFirebaseConfig() {
+  const invalid = Object.values(firebaseConfig).some(v => String(v).includes("PASTE_") || String(v).includes("YOUR_PROJECT_ID"));
+  if (invalid) throw new Error("Pehle index.html mein Firebase Console ka asli Web App config paste karein.");
+}
+function compressImage(file, maxWidth = 1800, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Photo read nahi ho paayi."));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("Image open nahi hui."));
+      image.onload = () => {
+        let width = image.width, height = image.height;
+        if (width > maxWidth) { height = Math.round(height * maxWidth / width); width = maxWidth; }
+        const canvas = document.createElement("canvas");
+        canvas.width = width; canvas.height = height;
+        canvas.getContext("2d").drawImage(image, 0, 0, width, height);
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Image compress nahi hui.")), "image/jpeg", quality);
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function uploadImage(file, path) {
+  if (!file || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Sirf JPG, PNG ya WEBP image upload karein.");
+  }
+  if (file.size > 15 * 1024 * 1024) throw new Error("Ek image maximum 15 MB ki honi chahiye.");
+  const blob = await compressImage(file);
+  const storageRef = ref(storage, path);
+  await uploadBytes(storageRef, blob, { contentType: "image/jpeg" });
+  return getDownloadURL(storageRef);
+}
+
+$("guestBtn").onclick = async () => {
+  const name = $("gName").value.trim();
+  const phone = $("gPhone").value.trim();
+  const code = $("gCode").value.trim().toUpperCase();
+  if (name.length < 2 || !validPhone(phone) || !/^[A-Z0-9-]{4,20}$/.test(code)) {
+    return showMsg("guestMsg", "Naam, sahi 10-digit mobile aur 4-20 character event code bharein.", false);
+  }
+  $("guestBtn").disabled = true;
+  try {
+    const result = (await verifyEventCode({ name, phone, code })).data;
+    guestSession = { code, phone, sessionToken: result.sessionToken };
+    selected = new Set(result.selectedPhotos || []);
+    $("projectTitle").textContent = result.title || "Client Gallery";
+    $("galleryMsg").style.display = "none";
+    $("guestBox").classList.add("hidden");
+    $("galleryView").classList.remove("hidden");
+    renderPhotos(result.photos || []);
+  } catch (error) {
+    showMsg("guestMsg", error.message || "Gallery open nahi hui.", false);
+  } finally {
+    $("guestBtn").disabled = false;
+  }
+};
+
+function renderPhotos(photos) {
+  const grid = $("galleryGrid");
+  grid.replaceChildren();
+  if (!photos.length) { grid.append(safeElement("p", "Abhi photos upload nahi hui hain.")); return; }
+  photos.forEach(photo => {
+    const card = document.createElement("div");
+    card.className = "card photo";
+    const image = document.createElement("img");
+    image.src = photo.url; image.alt = "Wedding photo"; image.loading = "lazy";
+    image.onclick = () => window.open(photo.url, "_blank", "noopener,noreferrer");
+    const button = document.createElement("button");
+    button.className = "btn outline";
+    const refresh = () => {
+      button.textContent = selected.has(photo.id) ? "❤️ Selected" : "♡ Select photo";
+      $("selectedCount").textContent = `${selected.size} selected`;
+    };
+    button.onclick = () => {
+      if (selected.has(photo.id)) selected.delete(photo.id);
+      else selected.add(photo.id);
+      refresh();
+    };
+    card.append(image, button);
+    grid.append(card);
+    refresh();
+  });
+}
+$("saveSelection").onclick = async () => {
+  if (!guestSession) return;
+  $("saveSelection").disabled = true;
+  try {
+    await saveSelections({
+      code: guestSession.code,
+      sessionToken: guestSession.sessionToken,
+      selectedPhotos: [...selected]
+    });
+    showMsg("galleryMsg", "Aapki photo selection studio ko bhej di gayi hai.");
+  } catch (error) {
+    showMsg("galleryMsg", error.message || "Selection save nahi hui.", false);
+  } finally {
+    $("saveSelection").disabled = false;
+  }
+};
+$("guestLogout").onclick = () => {
+  guestSession = null; selected.clear();
+  $("galleryMsg").style.display = "none";
+  $("galleryView").classList.add("hidden");
+  $("guestBox").classList.remove("hidden");
+  $("galleryGrid").replaceChildren();
+};
+
+async function submitBooking(sendWhatsApp) {
+  const name = $("bName").value.trim();
+  const phone = $("bPhone").value.trim();
+  const date = $("bDate").value;
+  const notes = $("bNotes").value.trim();
+  const eventType = $("bEvent").value;
+  if (name.length < 2 || !validPhone(phone) || !date) {
+    return showMsg("bookingMsg", "Naam, sahi 10-digit mobile aur event date zaroor bharein.", false);
+  }
+  try {
+    await addDoc(collection(db, "bookings"), {
+      name, phone, date, notes, eventType,
+      createdAt: serverTimestamp(), status: "New"
+    });
+    showMsg("bookingMsg", "Booking inquiry successfully submit ho gayi!");
+    if (sendWhatsApp) {
+      if (!/^91[6-9]\d{9}$/.test(STUDIO_WHATSAPP)) {
+        alert("index.html mein STUDIO_WHATSAPP ko apne number se update karein.");
+      } else {
+        const message = [
+          "New Booking", `Name: ${name}`, `Phone: ${phone}`,
+          `Event: ${eventType}`, `Date: ${date}`, `Details: ${notes}`
+        ].join("\n");
+        window.open(`https://wa.me/${STUDIO_WHATSAPP}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+      }
+    }
+  } catch (error) {
+    showMsg("bookingMsg", "Booking save nahi hui: " + error.message, false);
+  }
+}
+$("bookingSubmit").onclick = () => submitBooking(false);
+$("bookingWhatsApp").onclick = () => submitBooking(true);
+
+$("adminOpen").onclick = () => $("adminModal").classList.remove("hidden");
+$("adminClose").onclick = () => $("adminModal").classList.add("hidden");
+const ADMIN_EMAIL = "ky020122@gmail.com";
+$("adminLoginBtn").onclick = async () => {
+  try {
+    requireFirebaseConfig();
+    const email = $("adminEmail").value.trim().toLowerCase();
+    if (email !== ADMIN_EMAIL.toLowerCase()) {
+      return alert("Access denied: Sirf authorized Admin email hi login kar sakta hai.");
+    }
+    await signInWithEmailAndPassword(auth, email, $("adminPassword").value);
+  } catch (error) { alert("Login failed: " + error.message); }
+};
+$("adminLogout").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async user => {
+  if (user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    $("adminLogin").classList.add("hidden");
+    $("adminDash").classList.remove("hidden");
+    startAdmin();
+  } else {
+    if (user) { await signOut(auth); alert("Unauthorized account."); }
+    $("adminLogin").classList.remove("hidden");
+    $("adminDash").classList.add("hidden");
+    stopAdmin();
+  }
+});
+function stopAdmin() { adminUnsubs.forEach(unsubscribe => unsubscribe()); adminUnsubs = []; }
+
+function startAdmin() {
+  stopAdmin();
+  adminUnsubs.push(onSnapshot(collection(db, "projects"), snapshot => {
+    const select = $("projectSelect"), list = $("projectList");
+    select.replaceChildren(); list.replaceChildren();
+    snapshot.forEach(item => {
+      const project = item.data();
+      const option = document.createElement("option");
+      option.value = item.id; option.textContent = `${project.title} (${project.code})`;
+      select.append(option);
+      const row = document.createElement("div"); row.className = "card";
+      row.append(safeElement("b", `${project.title} • ${project.code}`));
+      const remove = document.createElement("button");
+      remove.className = "btn outline"; remove.textContent = "Delete project";
+      remove.onclick = async () => {
+        if (!confirm("Is project, uski photos aur guest selection delete kar dein?")) return;
+        try { await deleteProjectCloud({ projectId: item.id }); alert("Project aur uski files delete ho gayi."); }
+        catch (error) { alert("Delete nahi hua: " + error.message); }
+      };
+      row.append(remove); list.append(row);
+    });
+  }, error => console.error("Project listener:", error)));
+
+  adminUnsubs.push(onSnapshot(query(collection(db, "bookings"), orderBy("createdAt", "desc")), snapshot => {
+    const box = $("bookingList"); box.replaceChildren();
+    snapshot.forEach(item => {
+      const booking = item.data();
+      const row = document.createElement("div"); row.className = "card";
+      row.append(safeElement("p", `${booking.name || ""} | ${booking.phone || ""} | ${booking.eventType || ""} | ${booking.date || ""} | ${booking.notes || ""}`));
+      const status = document.createElement("select");
+      ["New", "Contacted", "Confirmed", "Completed", "Cancelled"].forEach(value => {
+        const option = document.createElement("option"); option.value = value; option.textContent = value;
+        status.append(option);
+      });
+      status.value = booking.status || "New";
+      status.onchange = () => updateDoc(doc(db, "bookings", item.id), { status: status.value }).catch(error => alert(error.message));
+      const remove = document.createElement("button"); remove.className = "btn outline"; remove.textContent = "Delete";
+      remove.onclick = () => { if (confirm("Booking delete karein?")) deleteDoc(doc(db, "bookings", item.id)); };
+      row.append(status, remove); box.append(row);
+    });
+  }, error => console.error("Booking listener:", error)));
+
+  adminUnsubs.push(onSnapshot(collection(db, "ourWork"), snapshot => {
+    const adminList = $("adminWorkList"), publicList = $("workGrid");
+    adminList.replaceChildren(); publicList.replaceChildren();
+    snapshot.forEach(item => {
+      const work = item.data();
+      const makeCard = isAdmin => {
+        const card = document.createElement("div"); card.className = "card";
+        const image = document.createElement("img"); image.src = work.url; image.alt = work.title || "Wedding";
+        const title = safeElement("h3", work.title || "Wedding");
+        card.append(image, title);
+        if (isAdmin) {
+          const remove = document.createElement("button"); remove.className = "btn outline"; remove.textContent = "Delete";
+          remove.onclick = async () => {
+            if (!confirm("Showcase photo delete karein?")) return;
+            try {
+              await deleteDoc(doc(db, "ourWork", item.id));
+              if (work.storagePath) await deleteObject(ref(storage, work.storagePath)).catch(() => {});
+            } catch (error) { alert(error.message); }
+          };
+          card.append(remove);
+        }
+        return card;
+      };
+      adminList.append(makeCard(true));
+      publicList.append(makeCard(false));
+    });
+  }, error => console.error("Showcase listener:", error)));
+}
+
+$("createProject").onclick = async () => {
+  const title = $("pTitle").value.trim();
+  const code = $("pCode").value.trim().toUpperCase();
+  if (title.length < 2 || !/^[A-Z0-9-]{4,20}$/.test(code)) {
+    return alert("Title aur 4-20 character ka unique event code bharein.");
+  }
+  try {
+    const existing = await getDocs(collection(db, "projects"));
+    if (existing.docs.some(item => (item.data().code || "").toUpperCase() === code)) return alert("Ye event code pehle se hai.");
+    await addDoc(collection(db, "projects"), { title, code, createdAt: serverTimestamp() });
+    $("pTitle").value = ""; $("pCode").value = "";
+    alert("Project create ho gaya.");
+  } catch (error) { alert(error.message); }
+};
+
+$("uploadPhotos").onclick = async () => {
+  const projectId = $("projectSelect").value;
+  const files = [...$("photoFiles").files];
+  if (!projectId || !files.length) return alert("Project aur photos select karein.");
+  $("uploadPhotos").disabled = true;
+  try {
+    for (let index = 0; index < files.length; index++) {
+      $("uploadStatus").textContent = `Uploading ${index + 1}/${files.length}`;
+      const path = `projects/${projectId}/${crypto.randomUUID()}.jpg`;
+      const url = await uploadImage(files[index], path);
+      await addDoc(collection(db, "projects", projectId, "photos"), {
+        url, storagePath: path, createdAt: serverTimestamp()
+      });
+    }
+    $("uploadStatus").textContent = "Upload complete.";
+    $("photoFiles").value = "";
+  } catch (error) { $("uploadStatus").textContent = "Error: " + error.message; }
+  finally { $("uploadPhotos").disabled = false; }
+};
+
+$("addWork").onclick = async () => {
+  const file = $("workFile").files[0];
+  const title = $("workTitle").value.trim() || "Wedding Highlight";
+  if (!file) return alert("Photo select karein.");
+  $("addWork").disabled = true;
+  try {
+    const path = `ourWork/${crypto.randomUUID()}.jpg`;
+    const url = await uploadImage(file, path);
+    await addDoc(collection(db, "ourWork"), { title, url, storagePath: path, createdAt: serverTimestamp() });
+    $("workFile").value = ""; $("workTitle").value = "";
+  } catch (error) { alert(error.message); }
+  finally { $("addWork").disabled = false; }
+};
+
+// Public Our Work gallery
+onSnapshot(collection(db, "ourWork"), snapshot => {
+  const publicList = $("workGrid"); publicList.replaceChildren();
+  snapshot.forEach(item => {
+    const work = item.data(), card = document.createElement("div"); card.className = "card";
+    const image = document.createElement("img"); image.src = work.url; image.alt = work.title || "Wedding";
+    card.append(image, safeElement("h3", work.title || "Wedding"));
+    publicList.append(card);
+  });
+}, error => {
+  console.error("Public gallery:", error);
+  $("workGrid").replaceChildren(safeElement("p", "Gallery load nahi hui. Firebase setup check karein."));
+});
+
+try { requireFirebaseConfig(); }
+catch (error) { console.warn(error.message); }
+</script></body></html>
